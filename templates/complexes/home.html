@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Басты бет — ЖК Платформасы{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-left">
+        <div class="hero-label">Қазақстандағы №1 платформа</div>
+        <h1>Өз үйіңді<br><span class="italic">дұрыс</span> таңда</h1>
+        <p>Тексерілген ЖК-лар, нақты бағалар — Алматы мен бүкіл Қазақстан бойынша жарты миллионнан астам нұсқа.</p>
+        <div class="hero-btns">
+            <a href="{% url 'complexes:catalog' %}" class="btn btn-primary">Каталогты ашу →</a>
+            <a href="{% url 'analytics:home' %}" class="btn btn-outline">Статистика →</a>
+        </div>
+    </div>
+
+    <div class="hero-right">
+        <div class="hero-card">
+            <div class="hero-card-label">Платформа мәліметтері</div>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="hero-stat-label">Тұрғын үй кешені</span>
+                    <h3>{{ total_complexes }}</h3>
+                </div>
+                <div class="hero-stat">
+                    <span class="hero-stat-label">Пәтер</span>
+                    <h3>{{ total_apartments }}</h3>
+                </div>
+                <div class="hero-stat">
+                    <span class="hero-stat-label">Сатылған</span>
+                    <h3>{{ total_sold }}</h3>
+                </div>
+            </div>
+            <div class="hero-card-footer">
+                <div class="hc-dot"></div>
+                <span class="hc-dot-text">Мәліметтер нақты уақытта жаңартылады</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SEARCH BAND -->
+<div class="search-band">
+    <div class="search-inner">
+        <div class="search-heading">Пәтер іздеу</div>
+        <div class="search-sub">Фильтр бойынша нақты нұсқаны табыңыз</div>
+        <form method="GET" action="{% url 'complexes:catalog' %}">
+            <div class="filter-bar">
+                <div class="form-group">
+                    <label>Қала</label>
+                    <input type="text" name="city" placeholder="Алматы">
+                </div>
+                <div class="form-group">
+                    <label>Мәртебесі</label>
+                    <select name="status">
+                        <option value="">Барлығы</option>
+                        <option value="building">Салынуда</option>
+                        <option value="ready">Тапсырылды</option>
+                        <option value="planned">Жоспарда</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Баға (мин, ₸)</label>
+                    <input type="number" name="price_min" placeholder="10 000 000">
+                </div>
+                <button type="submit" class="search-btn">Іздеу →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- POPULAR -->
+<div class="section-row r">
+    <h2 class="section-title" style="margin-top:0;">Танымал ЖК-лар</h2>
+    <a href="{% url 'complexes:catalog' %}" class="sec-link">Барлығы →</a>
+</div>
+
+<div class="cards-grid">
+    {% for complex in complexes %}
+    <a href="{% url 'complexes:complex_detail' complex.pk %}" class="card r">
+        <div class="card-img {% if complex.status == 'building' %}status-building{% elif complex.status == 'ready' %}status-ready{% else %}status-planned{% endif %}">
+            <svg width="72" height="72" viewBox="0 0 88 88" fill="rgba(92,78,66,0.25)"><rect x="8" y="22" width="26" height="66"/><rect x="40" y="32" width="22" height="56"/><rect x="68" y="14" width="14" height="74"/></svg>
+        </div>
+        <div class="card-body">
+            <div class="card-title">{{ complex.name }}</div>
+            <div class="card-text">
+                <b>{{ complex.city }}</b>, {{ complex.district }} · <b>{{ complex.total_floors }} қабат</b>
+            </div>
+            <div class="card-foot">
+                <div>
+                    {% if complex.status == 'building' %}
+                        <span class="badge badge-building">Салынуда</span>
+                    {% elif complex.status == 'ready' %}
+                        <span class="badge badge-ready">Тапсырылды</span>
+                    {% else %}
+                        <span class="badge badge-planned">Жоспарда</span>
+                    {% endif %}
+                </div>
+                <div class="card-go">→</div>
+            </div>
+        </div>
+    </a>
+    {% empty %}
+    <div class="empty-state" style="grid-column:1/-1;">
+        <p>ЖК жоқ әлі</p>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="text-align:center; margin-top:36px;">
+    <a href="{% url 'complexes:catalog' %}" class="btn btn-outline">Барлық ЖК көру →</a>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const obs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); }
+}), { threshold: 0.1, rootMargin: '0px 0px -20px 0px' });
+document.querySelectorAll('.r').forEach(el => obs.observe(el));
+</script>
+{% endblock %}

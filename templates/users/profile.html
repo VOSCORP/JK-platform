@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+        <div style="width:80px; height:80px; background:linear-gradient(135deg,#4a9eff,#0066cc); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:32px; color:#fff;">
+            👤
+        </div>
+        <div>
+            <h1 class="detail-title">
+                {{ user.last_name }} {{ user.first_name }}
+                {% if not user.no_middle_name and user.middle_name %}{{ user.middle_name }}{% endif %}
+            </h1>
+            <p class="detail-meta">👤 Логин: {{ user.username }}</p>
+            <p class="detail-meta">🎭 {{ user.get_role_display }}</p>
+            {% if user.email %}<p class="detail-meta">📧 {{ user.email }}</p>{% endif %}
+            {% if user.phone %}<p class="detail-meta">📞 {{ user.phone }}</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+{% if user.iin %}
+<div style="background:#fff; padding:25px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08); margin-bottom:25px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3 style="font-size:18px; font-weight:700; color:#1a1a2e;">🏛️ eGov деректері</h3>
+        <span style="background:#f0f7ff; color:#4a9eff; padding:5px 15px; border-radius:20px; font-size:12px; font-weight:600;">
+            📡 Деректер eGov базасынан алынған
+        </span>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+        <div style="padding:12px 15px; background:#f8f9fa; border-radius:8px;">
+            <p style="color:#aaa; font-size:12px; margin-bottom:4px;">ИИН</p>
+            <p style="font-weight:700; font-size:15px;">{{ user.iin }}</p>
+        </div>
+        <div style="padding:12px 15px; background:#f8f9fa; border-radius:8px;">
+            <p style="color:#aaa; font-size:12px; margin-bottom:4px;">Жынысы</p>
+            <p style="font-weight:700; font-size:15px;">{{ user.get_gender_display }}</p>
+        </div>
+        {% if user.birth_date %}
+        <div style="padding:12px 15px; background:#f8f9fa; border-radius:8px;">
+            <p style="color:#aaa; font-size:12px; margin-bottom:4px;">Туған күні</p>
+            <p style="font-weight:700; font-size:15px;">{{ user.birth_date|date:"d.m.Y" }}</p>
+        </div>
+        {% endif %}
+        <div style="padding:12px 15px; background:#f8f9fa; border-radius:8px;">
+            <p style="color:#aaa; font-size:12px; margin-bottom:4px;">Тіркелу күні</p>
+            <p style="font-weight:700; font-size:15px;">{{ user.created_at|date:"d.m.Y" }}</p>
+        </div>
+    </div>
+
+    {% if user.iin %}
+    <div style="margin-top:20px; padding:15px; background:linear-gradient(135deg,#f0f7ff,#e8f4ff); border-radius:10px; border-left:4px solid #4a9eff;">
+        <p style="font-size:13px; color:#666; margin-bottom:10px;">
+            🔍 ИИН бойынша eGov базасынан қосымша деректер:
+        </p>
+        <div id="egov_extra" style="color:#333; font-size:14px;">
+            <span style="color:#aaa;">Жүктелуде...</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <p style="margin-top:15px; font-size:12px; color:#aaa; text-align:right;">
+        ⚠️ Деректер eGov (egov.kz) мемлекеттік базасынан автоматты түрде алынған
+    </p>
+</div>
+{% endif %}
+
+{% if user.is_developer %}
+<div style="margin-bottom:25px;">
+    <a href="{% url 'users:developer_dashboard' %}" class="btn btn-primary">🏗️ Застройщик дашборды</a>
+</div>
+{% endif %}
+{% if not user.is_developer %}
+<h2 class="section-title">📋 Менің өтінімдерім</h2>
+
+{% if applications %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Пәтер</th>
+                <th>ЖК</th>
+                <th>Өтінім түрі</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in applications %}
+            <tr>
+                <td>{{ app.apartment.get_apartment_type_display }} — {{ app.apartment.area }} м²</td>
+                <td>
+                    <a href="{% url 'complexes:complex_detail' app.apartment.complex.pk %}" style="color:#4a9eff;">
+                        {{ app.apartment.complex.name }}
+                    </a>
+                </td>
+                <td>{{ app.get_application_type_display }}</td>
+                <td>
+                    {% if app.status == 'pending' %}
+                        <span class="badge badge-booked">Қарастырылуда</span>
+                    {% elif app.status == 'approved' %}
+                        <span class="badge badge-ready">Бекітілді</span>
+                    {% elif app.status == 'rejected' %}
+                        <span class="badge badge-sold">Қабылданбады</span>
+                    {% else %}
+                        <span class="badge badge-free">Аяқталды</span>
+                    {% endif %}
+                </td>
+                <td>{{ app.created_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div style="background:#fff; padding:40px; border-radius:12px; text-align:center; box-shadow:0 3px 15px rgba(0,0,0,0.08);">
+    <p style="font-size:18px; color:#666;">Өтінім жоқ</p>
+    <a href="{% url 'complexes:catalog' %}" class="btn btn-primary" style="margin-top:15px;">Каталогқа өту</a>
+</div>ызутм
+{% endif %}
+
+{% endif %} {# end not is_developer #}
+<!-- КОММЕРЦИЯЛЫҚ ӨТІНІМДЕР -->
+{% if commercial_apps %}
+<h2 class="section-title" style="margin-top:32px;">🏪 Коммерциялық өтінімдер</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ЖК</th>
+                <th>Үй-жай</th>
+                <th>Бизнес түрі</th>
+                <th>Өтінім түрі</th>
+                <th>Соңғы баға</th>
+                <th>Жеңілдік</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in commercial_apps %}
+            <tr>
+                <td>
+                    <a href="{% url 'complexes:complex_detail' app.space.complex.pk %}" style="color:#4a9eff;">
+                        {{ app.space.complex.name }}
+                    </a>
+                </td>
+                <td>{{ app.space.area }} м² ({{ app.space.get_size_category_display }})</td>
+                <td>{{ app.get_business_type_display }}</td>
+                <td>{% if app.application_type == 'buy' %}Сатып алу{% else %}Жалға алу{% endif %}</td>
+                <td style="font-family:'Cormorant Garamond',serif;">{{ app.final_price|floatformat:0 }} ₸</td>
+                <td>
+                    {% if app.discount_percent > 0 %}
+                        <span class="badge badge-ready">{{ app.discount_percent }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if app.status == 'pending' %}
+                        <span class="badge badge-booked">Қарастырылуда</span>
+                    {% elif app.status == 'approved' %}
+                        <span class="badge badge-ready">Бекітілді</span>
+                    {% elif app.status == 'rejected' %}
+                        <span class="badge badge-sold">Қабылданбады</span>
+                    {% else %}
+                        <span class="badge badge-free">Аяқталды</span>
+                    {% endif %}
+                </td>
+                <td>{{ app.created_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+<!-- ЗАСТРОЙЩИК: ӨТІНІМДЕР -->
+{% if apt_applications or commercial_applications %}
+
+{% if apt_applications %}
+<h2 class="section-title" style="margin-top:36px;">🏠 Пәтер өтінімдері</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Өтініш беруші</th>
+                <th>ЖК</th>
+                <th>Пәтер</th>
+                <th>Өтінім түрі</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in apt_applications %}
+            <tr>
+                <td>
+                    <strong>{{ app.user.last_name }} {{ app.user.first_name }}</strong><br>
+                    <span style="font-size:0.78rem; color:var(--ink3);">@{{ app.user.username }}</span>
+                </td>
+                <td>{{ app.apartment.complex.name }}</td>
+                <td>{{ app.apartment.get_apartment_type_display }} — {{ app.apartment.area }} м²</td>
+                <td>{{ app.get_application_type_display }}</td>
+                <td>
+                    {% if app.status == 'pending' %}<span class="badge badge-booked">Қарастырылуда</span>
+                    {% elif app.status == 'approved' %}<span class="badge badge-ready">Бекітілді</span>
+                    {% elif app.status == 'rejected' %}<span class="badge badge-sold">Қабылданбады</span>
+                    {% else %}<span class="badge badge-free">Аяқталды</span>{% endif %}
+                </td>
+                <td>{{ app.created_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if apt_applications.has_other_pages %}
+<div style="display:flex; justify-content:center; gap:8px; margin:16px 0 28px; flex-wrap:wrap;">
+    {% if apt_applications.has_previous %}
+        <a href="?page_apt={{ apt_applications.previous_page_number }}&page_com={{ commercial_applications.number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">← Алдыңғы</a>
+    {% endif %}
+    {% for num in apt_applications.paginator.page_range %}
+        {% if apt_applications.number == num %}
+            <span style="padding:7px 12px; background:var(--ink); color:var(--cream); border-radius:8px; font-size:0.82rem;">{{ num }}</span>
+        {% elif num > apt_applications.number|add:'-3' and num < apt_applications.number|add:'3' %}
+            <a href="?page_apt={{ num }}&page_com={{ commercial_applications.number }}" style="padding:7px 12px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if apt_applications.has_next %}
+        <a href="?page_apt={{ apt_applications.next_page_number }}&page_com={{ commercial_applications.number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">Келесі →</a>
+    {% endif %}
+    <span style="font-size:0.78rem; color:var(--ink3); margin-left:6px;">{{ apt_applications.number }} / {{ apt_applications.paginator.num_pages }} бет</span>
+</div>
+{% endif %}
+{% endif %}
+
+{% if commercial_applications %}
+<h2 class="section-title" style="margin-top:32px;">🏪 Коммерциялық өтінімдер</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Өтініш беруші</th>
+                <th>ЖК</th>
+                <th>Үй-жай</th>
+                <th>Бизнес түрі</th>
+                <th>Өтінім түрі</th>
+                <th>Соңғы баға</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in commercial_applications %}
+            <tr>
+                <td>
+                    <strong>{{ app.user.last_name }} {{ app.user.first_name }}</strong><br>
+                    <span style="font-size:0.78rem; color:var(--ink3);">@{{ app.user.username }}</span>
+                </td>
+                <td>{{ app.space.complex.name }}</td>
+                <td>{{ app.space.area }} м²</td>
+                <td>{{ app.get_business_type_display }}</td>
+                <td>{% if app.application_type == 'buy' %}Сатып алу{% else %}Жалға алу{% endif %}</td>
+                <td style="font-family:'Cormorant Garamond',serif;">{{ app.final_price|floatformat:0 }} ₸</td>
+                <td>
+                    {% if app.status == 'pending' %}<span class="badge badge-booked">Қарастырылуда</span>
+                    {% elif app.status == 'approved' %}<span class="badge badge-ready">Бекітілді</span>
+                    {% elif app.status == 'rejected' %}<span class="badge badge-sold">Қабылданбады</span>
+                    {% else %}<span class="badge badge-free">Аяқталды</span>{% endif %}
+                </td>
+                <td>{{ app.created_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if commercial_applications.has_other_pages %}
+<div style="display:flex; justify-content:center; gap:8px; margin:16px 0 28px; flex-wrap:wrap;">
+    {% if commercial_applications.has_previous %}
+        <a href="?page_apt={{ apt_applications.number }}&page_com={{ commercial_applications.previous_page_number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">← Алдыңғы</a>
+    {% endif %}
+    {% for num in commercial_applications.paginator.page_range %}
+        {% if commercial_applications.number == num %}
+            <span style="padding:7px 12px; background:var(--ink); color:var(--cream); border-radius:8px; font-size:0.82rem;">{{ num }}</span>
+        {% elif num > commercial_applications.number|add:'-3' and num < commercial_applications.number|add:'3' %}
+            <a href="?page_apt={{ apt_applications.number }}&page_com={{ num }}" style="padding:7px 12px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if commercial_applications.has_next %}
+        <a href="?page_apt={{ apt_applications.number }}&page_com={{ commercial_applications.next_page_number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">Келесі →</a>
+    {% endif %}
+    <span style="font-size:0.78rem; color:var(--ink3); margin-left:6px;">{{ commercial_applications.number }} / {{ commercial_applications.paginator.num_pages }} бет</span>
+</div>
+{% endif %}
+{% endif %}
+
+{% endif %}
+{% if user.iin %}
+<script>
+fetch("{% url 'complexes:check_iin' %}", {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ iin: '{{ user.iin }}' })
+})
+.then(r => r.json())
+.then(data => {
+    if (data.success) {
+        const e = data.egov;
+        const married = e.is_married ? '✅ Некеде' : '❌ Некеде емес';
+        const sp = e.social_program
+            ? `<span style="background:#4a9eff;color:#fff;padding:2px 10px;border-radius:12px;font-size:12px;">${e.social_program}</span>`
+            : '—';
+        document.getElementById('egov_extra').innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                <div><span style="color:#aaa;font-size:12px;">Жұмыс орны</span><br><strong>${e.employer}</strong></div>
+                <div><span style="color:#aaa;font-size:12px;">Отбасы жағдайы</span><br><strong>${married}</strong></div>
+                <div><span style="color:#aaa;font-size:12px;">Балалар саны</span><br><strong>${e.children_count}</strong></div>
+                <div><span style="color:#aaa;font-size:12px;">Тіркелген мекенжай</span><br><strong>${e.registration_address}</strong></div>
+                <div><span style="color:#aaa;font-size:12px;">Соц. бағдарлама</span><br>${sp}</div>
+                <div><span style="color:#aaa;font-size:12px;">ИП иесі</span><br><strong>${e.has_ip ? '✅ Иә' : '❌ Жоқ'}</strong></div>
+            </div>
+        `;
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

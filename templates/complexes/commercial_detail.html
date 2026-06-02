@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ space.complex.name }} — Коммерциялық үй-жай{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:15px;">
+        <div>
+            <h1 class="detail-title">🏪 Коммерциялық үй-жай</h1>
+            <p class="detail-meta">🏢 ЖК: <a href="{% url 'complexes:complex_detail' space.complex.pk %}" style="color:#4a9eff;">{{ space.complex.name }}</a></p>
+            <p class="detail-meta">📍 {{ space.complex.city }}, {{ space.complex.district }}, {{ space.complex.address }}</p>
+            <p class="detail-meta">📐 Ауданы: {{ space.area }} м² — {{ space.get_size_category_display }}</p>
+            <p class="detail-meta">🏗️ Қабат: {{ space.floor }}</p>
+        </div>
+        <div>
+            <p style="font-size:32px; font-weight:800; color:#4a9eff;">{{ space.price|floatformat:0 }} ₸</p>
+            {% if space.monthly_rent %}
+            <p style="font-size:18px; color:#28a745; font-weight:600;">Жалға: {{ space.monthly_rent|floatformat:0 }} ₸/ай</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- БИЗНЕС ТАҢДАУ -->
+<div style="background:#fff; padding:30px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08); margin-bottom:25px;">
+    <h3 style="font-size:20px; font-weight:700; margin-bottom:20px;">🔍 Бизнес түріңізді таңдаңыз</h3>
+    <p style="color:#666; margin-bottom:20px; font-size:14px;">Бизнес түріне қарай жүйе автоматты түрде осы орынның сіздің бизнесіңізге қолайлы екенін тексереді</p>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:12px; margin-bottom:25px;">
+        {% for key, label in business_types %}
+        <div onclick="selectBusiness('{{ key }}', '{{ label }}')"
+             id="biz_{{ key }}"
+             style="padding:10px 12px; border:2px solid #e0e0e0; border-radius:10px; cursor:pointer; transition:all 0.2s; font-size:12px; font-weight:500; word-break:break-word; line-height:1.4;">
+            {% if key == 'pvz' %}📦
+            {% elif key == 'grocery' %}🛒
+            {% elif key == 'weapons' %}🔫
+            {% elif key == 'autoservice' %}🔧
+            {% elif key == 'nightclub' %}🎵
+            {% elif key == 'paintball' %}🎯
+            {% elif key == 'restaurant' %}🍽️
+            {% elif key == 'fastfood' %}🌯
+            {% elif key == 'office' %}💼
+            {% elif key == 'sales' %}📊
+            {% elif key == 'bank' %}🏦
+            {% elif key == 'clinic' %}🏥
+            {% elif key == 'stationery' %}✏️
+            {% elif key == 'gaming' %}🎮
+            {% elif key == 'hostel' %}🛏️
+            {% endif %}
+            {{ label }}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div id="business_result" style="display:none;"></div>
+</div>
+
+<!-- ӨТІНІМ БЕРУ -->
+{% if space.status == 'free' %}
+<div style="background:#fff; padding:30px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08); margin-bottom:25px;">
+    <h3 style="font-size:20px; font-weight:700; margin-bottom:25px;">📝 Өтінім беру</h3>
+
+    {% if user.is_authenticated %}
+    <form method="POST" action="{% url 'complexes:commercial_apply' space.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="business_type" id="selected_business_type">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+            <div class="form-group">
+                <label>Өтінім түрі</label>
+                <select name="application_type" onchange="updatePrice(this.value)">
+                    <option value="buy">Сатып алу</option>
+                    {% if space.monthly_rent %}
+                    <option value="rent">Жалға алу</option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Бизнес атауы</label>
+                <input type="text" name="business_name" placeholder="ЖШС «Менің бизнесім»" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>БИН / ИИН (бизнес)</label>
+            <input type="text" name="bin_iin" maxlength="12" placeholder="123456789012" required>
+            <p style="font-size:12px; color:#aaa; margin-top:5px;">Бизнестің БИН нөмірі немесе кәсіпкердің ИИН-і</p>
+        </div>
+
+        <div id="discount_block" style="display:none; background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff; padding:20px; border-radius:10px; margin-bottom:20px;">
+            <p style="font-size:16px; font-weight:700;">🎁 Сізге жеңілдік бар!</p>
+            <p id="discount_text" style="color:#ffc107; font-size:14px; margin-top:5px;"></p>
+        </div>
+
+        <div style="background:#f8f9fa; padding:20px; border-radius:10px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#666;">Соңғы баға:</span>
+                <span id="final_price" style="font-size:24px; font-weight:800; color:#4a9eff;">{{ space.price|floatformat:0 }} ₸</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Комментарий</label>
+            <textarea name="comment" rows="3" placeholder="Қосымша ақпарат..."></textarea>
+        </div>
+
+        <button type="submit" id="submit_btn" class="btn btn-primary" style="font-size:16px; padding:14px 40px;" disabled>
+            Бизнес түрін таңдаңыз
+        </button>
+    </form>
+    {% else %}
+    <div style="text-align:center; padding:20px;">
+        <p style="color:#666; margin-bottom:15px;">Өтінім беру үшін жүйеге кіріңіз</p>
+        <a href="{% url 'users:login' %}" class="btn btn-primary">Кіру</a>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<a href="{% url 'complexes:commercial_catalog' %}" class="btn btn-outline">← Каталогқа оралу</a>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+
+const spacePrice = parseFloat("{{ space.price }}");
+const monthlyRent = parseFloat("{{ space.monthly_rent|default:0 }}");
+const discounts = {"pvz": 15};
+const sizeMap = {
+    'pvz': 'tiny', 'grocery': 'medium', 'weapons': 'small',
+    'autoservice': 'large', 'nightclub': 'xlarge', 'paintball': 'xlarge',
+    'restaurant': 'large', 'fastfood': 'tiny', 'office': 'medium',
+    'sales': 'small', 'bank': 'large', 'clinic': 'large',
+    'stationery': 'small', 'gaming': 'medium', 'hostel': 'xlarge'
+};
+const spaceSize = '{{ space.size_category }}';
+let selectedType = '';
+let currentAppType = 'buy';
+
+window.selectBusiness = function(key, label) {
+    document.querySelectorAll('[id^="biz_"]').forEach(el => {
+        el.style.borderColor = '#e0e0e0';
+        el.style.background = '#fff';
+        el.style.color = '#333';
+    });
+
+    const el = document.getElementById('biz_' + key);
+    if (el) {
+        el.style.borderColor = '#4a9eff';
+        el.style.background = '#e8f4ff';
+        el.style.color = '#4a9eff';
+    }
+
+    selectedType = key;
+    const hiddenInput = document.getElementById('selected_business_type');
+    if (hiddenInput) hiddenInput.value = key;
+
+    const neededSize = sizeMap[key];
+    const resultDiv = document.getElementById('business_result');
+
+    let compatible = neededSize === spaceSize;
+    const sizeLabels = {
+        'tiny': 'Өте кішкентай (15-30 м²)', 'small': 'Кішкентай (30-60 м²)',
+        'medium': 'Орташа (60-120 м²)', 'large': 'Үлкен (120-250 м²)',
+        'xlarge': 'Өте үлкен (250+ м²)'
+    };
+
+    if (compatible) {
+        resultDiv.innerHTML = `<div style="background:#d4edda; color:#155724; padding:15px 20px; border-radius:10px; border-left:4px solid #28a745;">
+            ✅ <strong>${label}</strong> бизнесі үшін бұл орын өте қолайлы!
+        </div>`;
+    } else {
+        resultDiv.innerHTML = `<div style="background:#fff3cd; color:#856404; padding:15px 20px; border-radius:10px; border-left:4px solid #ffc107;">
+            ⚠️ <strong>${label}</strong> бизнесі үшін ұсынылатын өлшем: <strong>${sizeLabels[neededSize]}</strong>. Бірақ өтінім бере аласыз.
+        </div>`;
+    }
+    resultDiv.style.display = 'block';
+
+    const discount = discounts[key] || 0;
+    const discountBlock = document.getElementById('discount_block');
+    if (discount > 0 && discountBlock) {
+        discountBlock.style.display = 'block';
+        document.getElementById('discount_text').textContent = `${label} үшін ${discount}% жеңілдік қолданылады!`;
+    } else if (discountBlock) {
+        discountBlock.style.display = 'none';
+    }
+
+    updatePrice(currentAppType);
+
+    const btn = document.getElementById('submit_btn');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '✅ Өтінім беру';
+    }
+};
+
+window.updatePrice = function(appType) {
+    currentAppType = appType;
+    const discount = discounts[selectedType] || 0;
+    let price = appType === 'rent' ? monthlyRent : spacePrice;
+    let finalPrice = price * (1 - discount / 100);
+    const suffix = appType === 'rent' ? ' ₸/ай' : ' ₸';
+    const el = document.getElementById('final_price');
+    if (el) el.textContent = Math.round(finalPrice).toLocaleString() + suffix;
+};
+
+}); // DOMContentLoaded
+</script>
+{% endblock %}

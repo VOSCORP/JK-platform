@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% block title %}Статистика — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<h2 class="section-title">📊 Нарық статистикасы</h2>
+
+<!-- ЖАЛПЫ САНДАР -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); margin-bottom:36px;">
+    <div class="stat-card"><h3>{{ total_complexes }}</h3><p>Тұрғын үй кешені</p></div>
+    <div class="stat-card"><h3>{{ total_apartments }}</h3><p>Жалпы пәтер</p></div>
+    <div class="stat-card"><h3>{{ free_count }}</h3><p>Бос пәтер</p></div>
+    <div class="stat-card"><h3>{{ booked_count }}</h3><p>Брондалған</p></div>
+    <div class="stat-card"><h3>{{ sold_count }}</h3><p>Сатылған</p></div>
+    <div class="stat-card"><h3>{{ total_applications }}</h3><p>Пәтер өтінімдері</p></div>
+    <div class="stat-card"><h3>{{ total_commercial }}</h3><p>Коммерциялық үй-жай</p></div>
+    <div class="stat-card"><h3>{{ total_com_apps }}</h3><p>Коммерция өтінімдері</p></div>
+</div>
+
+<!-- СЕКЦИЯ 1: ПӘТЕРЛЕР -->
+<h3 class="section-title" style="font-size:1.1rem; margin-bottom:20px;">🏠 Пәтерлер статистикасы</h3>
+<div class="charts-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-bottom:36px;">
+
+    <div class="chart-card">
+        <h3>📊 Баға диапазоны бойынша пәтерлер</h3>
+        <canvas id="priceChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🛋️ Пәтер түрі бойынша</h3>
+        <canvas id="aptTypeChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>📐 Ауданы бойынша пәтерлер</h3>
+        <canvas id="areaChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🏗️ Қабат бойынша пәтерлер</h3>
+        <canvas id="floorChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>📈 Пәтерлер мәртебесі</h3>
+        <canvas id="statusChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🥧 Сатып алу тәсілдері</h3>
+        <canvas id="typeChart" height="220"></canvas>
+    </div>
+
+</div>
+
+<!-- СЕКЦИЯ 2: ҚАЛАЛАР -->
+<h3 class="section-title" style="font-size:1.1rem; margin-bottom:20px;">🗺️ Қалалар бойынша</h3>
+<div class="charts-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-bottom:36px;">
+
+    <div class="chart-card">
+        <h3>🏢 Қала бойынша ЖК саны</h3>
+        <canvas id="cityChart" height="260"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>💰 Қала бойынша орташа пәтер бағасы (млн ₸)</h3>
+        <canvas id="cityPriceChart" height="260"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🏢 ЖК мәртебесі бойынша</h3>
+        <canvas id="complexChart" height="220"></canvas>
+    </div>
+
+</div>
+
+<!-- СЕКЦИЯ 3: КОММЕРЦИЯ -->
+<h3 class="section-title" style="font-size:1.1rem; margin-bottom:20px;">🏪 Коммерциялық үй-жайлар</h3>
+<div class="charts-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-bottom:36px;">
+
+    <div class="chart-card">
+        <h3>📦 Коммерция өлшемі бойынша</h3>
+        <canvas id="comSizeChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🔖 Коммерция мәртебесі</h3>
+        <canvas id="comStatusChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>💎 Медеу vs басқа аудандар — орташа баға (млн ₸)</h3>
+        <canvas id="districtPriceChart" height="220"></canvas>
+    </div>
+
+</div>
+
+<!-- СЕКЦИЯ 4: ЗАСТРОЙЩИКТЕР -->
+<h3 class="section-title" style="font-size:1.1rem; margin-bottom:20px;">🏆 Застройщиктер рейтингі (топ-10)</h3>
+<div class="charts-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-bottom:36px;">
+
+    <div class="chart-card">
+        <h3>📊 Сатылған пәтерлер бойынша</h3>
+        <canvas id="devSoldChart" height="300"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>🥧 Нарық үлесі (%)</h3>
+        <canvas id="devShareChart" height="300"></canvas>
+    </div>
+
+</div>
+
+<!-- СЕКЦИЯ 5: ӨТІНІМДЕР ДИНАМИКАСЫ -->
+<h3 class="section-title" style="font-size:1.1rem; margin-bottom:20px;">📅 Өтінімдер динамикасы (айлар бойынша)</h3>
+<div class="charts-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:24px; margin-bottom:40px;">
+
+    <div class="chart-card">
+        <h3>📈 Пәтер өтінімдері</h3>
+        <canvas id="aptMonthlyChart" height="220"></canvas>
+    </div>
+
+    <div class="chart-card">
+        <h3>📈 Коммерциялық өтінімдер</h3>
+        <canvas id="comMonthlyChart" height="220"></canvas>
+    </div>
+
+</div>
+
+<div style="text-align:center; margin-bottom:48px;">
+    <a href="{% url 'analytics:monopoly' %}" class="btn btn-primary" style="font-size:16px; padding:14px 40px;">
+        🏆 Монополия рейтингін көру →
+    </a>
+</div>
+
+<script>
+// ── Деректер ────────────────────────────────────────────────
+const D = {
+    price:         { labels: {{ price_labels|safe }},          data: {{ price_counts|safe }} },
+    aptType:       { labels: {{ apt_type_labels|safe }},        data: {{ apt_type_counts|safe }} },
+    area:          { labels: {{ area_labels|safe }},            data: {{ area_counts|safe }} },
+    floor:         { labels: {{ floor_labels|safe }},           data: {{ floor_counts|safe }} },
+    status:        { labels: ['Бос','Брондалған','Сатылған'],   data: [{{ free_count_js }}, {{ booked_count_js }}, {{ sold_count_js }}] },
+    type:          { labels: {{ type_labels|safe }},            data: {{ type_counts|safe }} },
+    city:          { labels: {{ city_labels|safe }},            data: {{ city_counts|safe }} },
+    cityPrice:     { labels: {{ city_price_labels|safe }},      data: {{ city_price_values|safe }} },
+    complex:       { labels: {{ complex_labels|safe }},         data: {{ complex_counts|safe }} },
+    comSize:       { labels: {{ com_size_labels|safe }},        data: {{ com_size_counts|safe }} },
+    comStatus:     { labels: {{ com_status_labels|safe }},      data: {{ com_status_counts|safe }} },
+    districtPrice: { labels: {{ district_price_labels|safe }},  data: {{ district_price_values|safe }} },
+    devSold:       { labels: {{ dev_labels|safe }},             data: {{ dev_sold|safe }} },
+    devShare:      { labels: {{ dev_labels|safe }},             data: {{ dev_shares|safe }} },
+    aptMonthly:    { labels: {{ apt_monthly_labels|safe }},     data: {{ apt_monthly_counts|safe }} },
+    comMonthly:    { labels: {{ com_monthly_labels|safe }},     data: {{ com_monthly_counts|safe }} },
+};
+
+// ── Палитра ─────────────────────────────────────────────────
+const GOLD    = 'rgba(184,137,42,0.8)';
+const GREEN   = 'rgba(45,122,71,0.8)';
+const ORANGE  = 'rgba(192,90,48,0.8)';
+const BLUE    = 'rgba(60,100,200,0.8)';
+const TEAL    = 'rgba(30,150,150,0.8)';
+const PURPLE  = 'rgba(120,60,180,0.8)';
+const PIE5    = ['#B8892A','#2D7A47','#C05A30','#3C64C8','#7850B4'];
+const PIE4    = ['#2D7A47','#B8892A','#C05A30','#3C64C8'];
+
+const baseOpts = (title) => ({
+    responsive: true,
+    plugins: {
+        legend: { display: false },
+        title: { display: false }
+    },
+    scales: { y: { beginAtZero: true, ticks: { font: { size: 11 } } }, x: { ticks: { font: { size: 11 } } } }
+});
+
+const pieOpts = {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } } }
+};
+
+function bar(id, d, color, horizontal) {
+    const cfg = {
+        type: 'bar',
+        data: {
+            labels: d.labels,
+            datasets: [{ data: d.data, backgroundColor: color || GOLD,
+                borderColor: (color || GOLD).replace('0.8','1'), borderWidth: 1, borderRadius: 5 }]
+        },
+        options: {
+            ...baseOpts(),
+            indexAxis: horizontal ? 'y' : 'x',
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { font: { size: 10 } } },
+                x: { ticks: { font: { size: 10 } } }
+            }
+        }
+    };
+    new Chart(document.getElementById(id), cfg);
+}
+
+function multiBar(id, d, colors) {
+    new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: {
+            labels: d.labels,
+            datasets: [{ data: d.data, backgroundColor: colors, borderWidth: 0, borderRadius: 5 }]
+        },
+        options: { ...baseOpts(), plugins: { legend: { display: false } } }
+    });
+}
+
+function doughnut(id, d, colors) {
+    new Chart(document.getElementById(id), {
+        type: 'doughnut',
+        data: {
+            labels: d.labels.length ? d.labels : ['Деректер жоқ'],
+            datasets: [{ data: d.data.length ? d.data : [1], backgroundColor: colors || PIE5, borderWidth: 0 }]
+        },
+        options: pieOpts
+    });
+}
+
+function pie(id, d, colors) {
+    new Chart(document.getElementById(id), {
+        type: 'pie',
+        data: {
+            labels: d.labels.length ? d.labels : ['Деректер жоқ'],
+            datasets: [{ data: d.data.length ? d.data : [1], backgroundColor: colors || PIE5, borderWidth: 0 }]
+        },
+        options: pieOpts
+    });
+}
+
+function line(id, d, color) {
+    new Chart(document.getElementById(id), {
+        type: 'line',
+        data: {
+            labels: d.labels,
+            datasets: [{
+                data: d.data,
+                borderColor: color || '#B8892A',
+                backgroundColor: (color || '#B8892A').replace(')',',0.12)').replace('rgb','rgba'),
+                borderWidth: 2.5,
+                pointRadius: 4,
+                tension: 0.3,
+                fill: true,
+            }]
+        },
+        options: { ...baseOpts(), plugins: { legend: { display: false } } }
+    });
+}
+
+// ── Диаграммалар ────────────────────────────────────────────
+bar('priceChart',    D.price,    GOLD);
+bar('aptTypeChart',  D.aptType,  BLUE);
+bar('areaChart',     D.area,     TEAL);
+bar('floorChart',    D.floor,    PURPLE);
+multiBar('statusChart', D.status, ['rgba(45,122,71,0.8)','rgba(184,137,42,0.8)','rgba(192,90,48,0.8)']);
+doughnut('typeChart',   D.type,   PIE4);
+bar('cityChart',     D.city,     GOLD,  true);
+bar('cityPriceChart',D.cityPrice,GREEN, true);
+pie('complexChart',  D.complex,  ['#B8892A','#2D7A47','#3C64C8']);
+doughnut('comSizeChart',   D.comSize,   PIE5);
+pie('comStatusChart',      D.comStatus, PIE4);
+multiBar('districtPriceChart', D.districtPrice, [ORANGE, BLUE]);
+bar('devSoldChart',  D.devSold,  GOLD, true);
+pie('devShareChart', D.devShare, PIE5);
+line('aptMonthlyChart', D.aptMonthly, '#B8892A');
+line('comMonthlyChart', D.comMonthly, '#2D7A47');
+</script>
+{% endblock %}

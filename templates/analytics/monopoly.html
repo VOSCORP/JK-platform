@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Монополия рейтингі — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<h2 class="section-title">🏆 Застройщиктер монополия рейтингі</h2>
+
+<div style="background:var(--cream); padding:25px; border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:30px;">
+    <p style="color:var(--ink3); font-size:15px; line-height:1.7;">
+        Бұл бет нарықтағы застройщиктердің үлесін көрсетеді.
+        Қай компания көп сатты, қай компания нарықты басқарады — осының бәрі осында.
+        Жалпы сатылған пәтер саны: <strong style="color:var(--gold);">{{ total_sold }}</strong>
+    </p>
+</div>
+
+{% if developer_data %}
+
+<div style="background:var(--cream); padding:30px; border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:30px;">
+    <h3 style="font-size:18px; font-weight:500; margin-bottom:25px;">📊 Нарықтағы үлес (жолақты)</h3>
+    <canvas id="monopolyChart" height="100"></canvas>
+</div>
+
+<div style="background:var(--cream); padding:30px; border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:30px;">
+    <h3 style="font-size:18px; font-weight:500; margin-bottom:25px;">🥧 Нарықтағы үлес (дөңгелек)</h3>
+    <div style="max-width:800px; margin:0 auto;">
+        <canvas id="monopolyPieChart" height="80"></canvas>
+    </div>
+</div>
+
+<div style="background:var(--cream); border-radius:var(--r); box-shadow:var(--shadow); margin-bottom:30px; padding:30px;">
+    <h3 style="font-size:18px; font-weight:500; margin-bottom:25px;">📈 Визуалды рейтинг</h3>
+    {% for d in developer_data %}
+    <div class="monopoly-row">
+        <span class="monopoly-name">
+            {% if forloop.counter == 1 %}🥇
+            {% elif forloop.counter == 2 %}🥈
+            {% elif forloop.counter == 3 %}🥉
+            {% else %}#{{ forloop.counter }}
+            {% endif %}
+            {{ d.name }}
+        </span>
+        <div style="flex:1;">
+            <div class="monopoly-bar" style="width:{{ d.share }}%;"></div>
+        </div>
+        <span class="monopoly-percent">{{ d.share }}%</span>
+    </div>
+    {% endfor %}
+</div>
+
+<h2 class="section-title">📋 Толық кесте</h2>
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Компания</th>
+                <th>ЖК саны</th>
+                <th>Жалпы пәтер</th>
+                <th>Сатылған</th>
+                <th>Нарық үлесі</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in developer_data %}
+            <tr>
+                <td>
+                    {% if forloop.counter == 1 %}🥇
+                    {% elif forloop.counter == 2 %}🥈
+                    {% elif forloop.counter == 3 %}🥉
+                    {% else %}{{ forloop.counter }}
+                    {% endif %}
+                </td>
+                <td style="font-weight:600;">{{ d.name }}</td>
+                <td>{{ d.total_complexes }}</td>
+                <td>{{ d.total_apartments }}</td>
+                <td style="color:#28a745; font-weight:500;">{{ d.sold_apartments }}</td>
+                <td>
+                    <span style="background:linear-gradient(135deg,#4a9eff,#0066cc); color:#fff; padding:4px 12px; border-radius:20px; font-size:13px; font-weight:500;">
+                        {{ d.share }}%
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+const labels = {{ labels|safe }};
+const shares = {{ shares|safe }};
+
+new Chart(document.getElementById('monopolyChart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Нарық үлесі (%)',
+            data: shares,
+            backgroundColor: [
+                'rgba(74,158,255,0.8)', 'rgba(40,167,69,0.8)', 'rgba(255,193,7,0.8)',
+                'rgba(220,53,69,0.8)', 'rgba(23,162,184,0.8)', 'rgba(111,66,193,0.8)',
+                'rgba(253,126,20,0.8)', 'rgba(32,201,151,0.8)', 'rgba(102,16,242,0.8)',
+                'rgba(232,62,140,0.8)'
+            ],
+            borderWidth: 0,
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ctx.parsed.y + '% нарық үлесі'
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { callback: val => val + '%' }
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById('monopolyPieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: labels,
+        datasets: [{
+            data: shares,
+            backgroundColor: [
+                'rgba(74,158,255,0.85)', 'rgba(40,167,69,0.85)', 'rgba(255,193,7,0.85)',
+                'rgba(220,53,69,0.85)', 'rgba(23,162,184,0.85)', 'rgba(111,66,193,0.85)',
+                'rgba(253,126,20,0.85)', 'rgba(32,201,151,0.85)', 'rgba(102,16,242,0.85)',
+                'rgba(232,62,140,0.85)'
+            ],
+            borderWidth: 2,
+            borderColor: '#fff',
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'right',
+                labels: { font: { size: 13 }, padding: 15 }
+            },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.label}: ${ctx.parsed}% нарық үлесі`
+                }
+            }
+        }
+    }
+});
+</script>
+
+{% else %}
+<div style="background:var(--cream); padding:60px; border-radius:var(--r); text-align:center; box-shadow:var(--shadow);">
+    <p style="font-size:50px; margin-bottom:15px;">📊</p>
+    <p style="font-size:18px; color:var(--ink3);">Деректер жоқ әлі</p>
+</div>
+{% endif %}
+{% endblock %}

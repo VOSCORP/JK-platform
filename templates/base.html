@@ -1,0 +1,69 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}V-Developer{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-container">
+        <a href="{% url 'complexes:home' %}" class="nav-logo">
+            <div class="nav-logo-icon">
+                <span></span><span></span><span></span>
+                <span></span><span></span><span></span>
+                <span></span><span></span><span></span>
+            </div>
+            ЖК Платформасы > VOS Enterprise
+        </a>
+        <ul class="nav-links">
+            <li><a href="{% url 'complexes:catalog' %}">Каталог</a></li>
+            <li><a href="{% url 'complexes:commercial_catalog' %}">Коммерциялық</a></li>
+            <li><a href="{% url 'analytics:home' %}">Статистика</a></li>
+            <li><a href="{% url 'analytics:monopoly' %}">Монополия</a></li>
+            {% if user.is_authenticated %}
+                {% if user.is_developer %}
+                    <li><a href="{% url 'users:developer_dashboard' %}">Дашборд</a></li>
+                    <li><a href="{% url 'users:developer_applications' %}" style="position:relative;">Өтінімдер{% if pending_total %}<span style="background:var(--terra);color:#fff;padding:1px 6px;border-radius:10px;font-size:10px;margin-left:5px;">{{ pending_total }}</span>{% endif %}</a></li>
+                {% endif %}
+                <a href="{% url 'complexes:favorites' %}">Таңдаулы</a>
+<!--                <a href="{% url 'mail:inbox' %}" style="position:relative;">-->
+<!--                    📧 VMail-->
+<!--                    {% if user.mailbox.unread_count > 0 %}-->
+<!--                    <span style="background:#dc3545; color:#fff; padding:1px 6px; border-radius:10px; font-size:10px; position:absolute; top:-5px; right:-10px;">{{ user.mailbox.unread_count }}</span>-->
+<!--                    {% endif %}-->
+<!--                </a>-->
+                <li><a href="{% url 'users:profile' %}">{{ user.username }}</a></li>
+                <li><a href="{% url 'users:logout' %}" class="btn-logout">Шығу</a></li>
+            {% else %}
+                <li><a href="{% url 'users:login' %}" class="btn-login">Кіру</a></li>
+                <li><a href="{% url 'users:register' %}" class="btn-register">Тіркелу</a></li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>
+
+<main class="main-content">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    © 2026 ЖК Платформасы — Қазақстандағы үздік тұрғын үй іздеу платформасы
+</footer>
+
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

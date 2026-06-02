@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Дашборд — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1 class="detail-title">{{ profile.company_name }}</h1>
+    <p class="detail-meta">БИН: {{ profile.bin_number }}</p>
+    <div style="margin-top:10px;">
+        {% if profile.is_verified %}
+            <span class="badge badge-ready">✓ Верификацияланған</span>
+        {% else %}
+            <span class="badge badge-booked">⏳ Верификация күтілуде</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="dashboard-card">
+        <h3>{{ complexes.count }}</h3>
+        <p>Жалпы ЖК саны</p>
+    </div>
+    <div class="dashboard-card" style="border-color:rgba(50,140,80,0.4);">
+        <h3>{{ total_apartments }}</h3>
+        <p>Жалпы пәтер саны</p>
+    </div>
+    <div class="dashboard-card" style="border-color:rgba(192,90,48,0.4);">
+        <h3>{{ sold_apartments }}</h3>
+        <p>Сатылған пәтерлер</p>
+    </div>
+    <div class="dashboard-card" style="border-color:rgba(184,137,42,0.4);">
+        <h3>{{ free_apartments }}</h3>
+        <p>Бос пәтерлер</p>
+    </div>
+    <div class="dashboard-card" style="border-color:rgba(60,100,200,0.4);">
+        <h3>{{ total_applications }}</h3>
+        <p>Жалпы өтінімдер</p>
+        <div style="margin-top:10px;"><a href="{% url 'users:developer_applications' %}" class="btn btn-primary" style="font-size:0.72rem; padding:5px 12px;"><span>Басқару →</span></a></div>
+    </div>
+</div>
+
+<h2 class="section-title">Менің ЖК-ларым</h2>
+
+{% if complexes %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ЖК атауы</th>
+                <th>Қала</th>
+                <th>Мәртебе</th>
+                <th>Пәтерлер</th>
+                <th>Бос</th>
+                <th>Сатылған</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for complex in complexes %}
+            <tr>
+                <td>
+                    <a href="{% url 'complexes:complex_detail' complex.pk %}" style="font-weight:500;">{{ complex.name }}</a>
+                </td>
+                <td>{{ complex.city }}</td>
+                <td>
+                    {% if complex.status == 'building' %}
+                        <span class="badge badge-building">Салынуда</span>
+                    {% elif complex.status == 'ready' %}
+                        <span class="badge badge-ready">Тапсырылды</span>
+                    {% else %}
+                        <span class="badge badge-planned">Жоспарда</span>
+                    {% endif %}
+                </td>
+                <td>{{ complex.apartments.count }}</td>
+                <td>{{ complex.apartments.filter.count }}</td>
+                <td>{{ complex.apartments.all|length }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>ЖК жоқ әлі</p>
+    <p style="font-size:0.82rem; margin-top:8px; color:var(--ink3);">Әкімші арқылы ЖК қосылады</p>
+</div>
+{% endif %}
+
+{% endblock %}

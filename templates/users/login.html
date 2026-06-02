@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Кіру — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2 class="form-title">Жүйеге кіру</h2>
+    <form method="POST">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Пайдаланушы аты</label>
+            <input type="text" name="username" placeholder="Логин" required>
+        </div>
+        <div class="form-group">
+            <label>Құпия сөз</label>
+            <input type="password" name="password" placeholder="Құпия сөз" required>
+        </div>
+        <button type="submit" class="form-submit">Кіру →</button>
+    </form>
+    <p style="text-align:center; margin-top:20px; color:#666;">
+        Аккаунт жоқ па? <a href="{% url 'users:register' %}" style="color:#4a9eff;">Тіркелу</a>
+    </p>
+    <p style="text-align:center; margin-top:10px;">
+        <a href="{% url 'users:forgot_password' %}" style="color:#aaa; font-size:13px;">🔐 Құпия сөзді ұмыттым</a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+
+{% block title %}Ипотека калькуляторы — {{ apartment }}{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1 class="detail-title">🏦 Ипотека калькуляторы</h1>
+    <p class="detail-meta">🏠 {{ apartment.get_apartment_type_display }} — {{ apartment.area }} м² — {{ apartment.complex.name }}</p>
+    <p class="detail-meta">💰 Пәтер бағасы: <strong style="color:#4a9eff;">{{ apartment.price|floatformat:0 }} ₸</strong></p>
+</div>
+
+<!-- ШАГ 1: ИИН -->
+<div id="step1" style="background:#fff; padding:30px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08); margin-bottom:25px;">
+    <h3 style="font-size:20px; font-weight:700; margin-bottom:8px;">1️⃣ ИИН енгізіңіз</h3>
+    <p style="color:#666; margin-bottom:20px;">Деректеріңізді eGov және Kaspi Bank базасынан автоматты аламыз</p>
+    <div style="display:flex; gap:15px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group" style="flex:1; min-width:200px; margin:0;">
+            <label>ИИН (12 цифр)</label>
+            <input type="text" id="iin_input" maxlength="12" placeholder="123456789012" style="font-size:18px; letter-spacing:2px;">
+        </div>
+        <button id="check_btn" class="btn btn-primary" style="padding:12px 30px; font-size:16px;">
+            🔍 Тексеру
+        </button>
+    </div>
+    <div id="iin_error" style="color:#dc3545; margin-top:10px; display:none;"></div>
+    <div id="iin_loading" style="color:#4a9eff; margin-top:10px; display:none;">⏳ Базалардан деректер алынуда...</div>
+</div>
+
+<!-- ШАГ 2: ДЕРЕКТЕР -->
+<div id="step2" style="display:none;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:25px; margin-bottom:25px;">
+
+        <!-- eGov -->
+        <div style="background:#fff; padding:25px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08);">
+            <h3 style="font-size:18px; font-weight:700; margin-bottom:20px; color:#1a1a2e;">
+                🏛️ eGov деректері
+            </h3>
+            <div id="egov_data"></div>
+        </div>
+
+        <!-- Kaspi -->
+        <div style="background:#fff; padding:25px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08);">
+            <h3 style="font-size:18px; font-weight:700; margin-bottom:20px; color:#1a1a2e;">
+                🏦 Kaspi Bank деректері
+            </h3>
+            <div id="kaspi_data"></div>
+        </div>
+    </div>
+
+    <!-- Соц бағдарлама -->
+    <div id="social_program_block" style="display:none; background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff; padding:25px; border-radius:12px; margin-bottom:25px;">
+        <h3 style="font-size:18px; font-weight:700; margin-bottom:10px;">🎁 Автоматты анықталған бағдарлама</h3>
+        <div id="social_program_info"></div>
+    </div>
+
+    <!-- ШАГ 3: КАЛЬКУЛЯТОР -->
+    <div id="step3" style="background:#fff; padding:30px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08); margin-bottom:25px;">
+        <h3 style="font-size:20px; font-weight:700; margin-bottom:25px;">2️⃣ Ипотека параметрлері</h3>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+            <div class="form-group">
+                <label>Бастапқы жарна (₸)</label>
+                <input type="number" id="down_payment" placeholder="5000000" oninput="calculate()">
+            </div>
+            <div class="form-group">
+                <label>Мерзімі (жыл)</label>
+                <input type="number" id="term_years" value="20" min="1" max="30" oninput="calculate()">
+            </div>
+            <div class="form-group">
+                <label>Банк таңдаңыз</label>
+                <select id="bank_select" onchange="updateRate()">
+                    <option value="14.0">Halyk Bank — 14.0%</option>
+                    <option value="14.5">Bank CenterCredit — 14.5%</option>
+                    <option value="15.0">ForteBank — 15.0%</option>
+                    <option value="15.5">Jusan Bank — 15.5%</option>
+                    <option value="16.5">Kaspi Bank — 16.5%</option>
+                    <option value="5.0">Отбасы банк — 5.0%</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Сыйақы мөлшерлемесі (%)</label>
+                <input type="number" id="interest_rate" value="14.0" step="0.1" oninput="calculate()">
+            </div>
+        </div>
+
+        <!-- Нәтиже -->
+        <div id="calc_result" style="margin-top:25px; display:none;">
+            <div style="background:linear-gradient(135deg,#1a1a2e,#16213e); color:#fff; padding:25px; border-radius:12px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:20px; text-align:center;">
+                    <div>
+                        <p style="color:#aaa; font-size:13px;">Ай сайынғы төлем</p>
+                        <h3 id="monthly_result" style="font-size:24px; font-weight:800; color:#4a9eff;"></h3>
+                    </div>
+                    <div>
+                        <p style="color:#aaa; font-size:13px;">Несие сомасы</p>
+                        <h3 id="principal_result" style="font-size:24px; font-weight:800; color:#fff;"></h3>
+                    </div>
+                    <div>
+                        <p style="color:#aaa; font-size:13px;">Жалпы төлем</p>
+                        <h3 id="total_result" style="font-size:24px; font-weight:800; color:#fff;"></h3>
+                    </div>
+                    <div>
+                        <p style="color:#aaa; font-size:13px;">Артық төлем</p>
+                        <h3 id="overpay_result" style="font-size:24px; font-weight:800; color:#ffc107;"></h3>
+                    </div>
+                </div>
+                <div id="income_warning" style="margin-top:15px; padding:12px; background:rgba(255,255,255,0.1); border-radius:8px; display:none;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Өтінім беру -->
+    <div id="apply_block" style="background:#fff; padding:25px; border-radius:12px; box-shadow:0 3px 15px rgba(0,0,0,0.08);">
+        <h3 style="font-size:18px; font-weight:700; margin-bottom:20px;">3️⃣ Өтінім беру</h3>
+        {% if user.is_authenticated %}
+        <form method="POST" action="{% url 'complexes:apply' apartment.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="application_type" value="mortgage">
+            <input type="hidden" id="form_down_payment" name="down_payment">
+            <input type="hidden" id="form_term_years" name="term_years">
+            <input type="hidden" id="form_interest_rate" name="interest_rate">
+            <div class="form-group">
+                <label>Комментарий</label>
+                <textarea name="comment" rows="3" placeholder="Қосымша ақпарат..."></textarea>
+            </div>
+            <button type="submit" onclick="syncForm()" class="btn btn-primary" style="font-size:16px; padding:14px 40px;">
+                ✅ Ипотекаға өтінім беру
+            </button>
+        </form>
+        {% else %}
+        <p style="color:#666; margin-bottom:15px;">Өтінім беру үшін жүйеге кіріңіз</p>
+        <a href="{% url 'users:login' %}" class="btn btn-primary">Кіру</a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="margin-top:20px;">
+    <a href="{% url 'complexes:apartment_detail' apartment.pk %}" class="btn btn-outline">← Пәтерге оралу</a>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+
+const apartmentPrice = parseFloat("{{ apartment.price }}");
+let autoProgram = null;
+let kaspiData = null;
+
+const checkBtn = document.getElementById('check_btn');
+const iinInput = document.getElementById('iin_input');
+
+checkBtn.addEventListener('click', checkIIN);
+iinInput.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') checkIIN();
+});
+
+function checkIIN() {
+    const iin = iinInput.value.trim();
+    const errorDiv = document.getElementById('iin_error');
+    const loadingDiv = document.getElementById('iin_loading');
+
+    if (iin.length !== 12 || !/^\d+$/.test(iin)) {
+        errorDiv.textContent = '❌ ИИН 12 цифрдан тұруы керек';
+        errorDiv.style.display = 'block';
+        return;
+    }
+
+    errorDiv.style.display = 'none';
+    loadingDiv.style.display = 'block';
+    checkBtn.disabled = true;
+
+    fetch("{% url 'complexes:check_iin' %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({ iin: iin })
+    })
+    .then(r => r.json())
+    .then(data => {
+        loadingDiv.style.display = 'none';
+        checkBtn.disabled = false;
+        if (data.success) {
+            renderEgov(data.egov);
+            renderKaspi(data.kaspi);
+            kaspiData = data.kaspi;
+            autoProgram = data.auto_program;
+            if (autoProgram) renderSocialProgram(autoProgram);
+            document.getElementById('step2').style.display = 'block';
+            calculate();
+        } else {
+            errorDiv.textContent = '❌ ' + data.error;
+            errorDiv.style.display = 'block';
+        }
+    })
+    .catch(err => {
+        loadingDiv.style.display = 'none';
+        checkBtn.disabled = false;
+        const errorDiv = document.getElementById('iin_error');
+        errorDiv.textContent = '❌ Қате болды: ' + err.message;
+        errorDiv.style.display = 'block';
+    });
+}
+
+function renderEgov(e) {
+    const married = e.is_married ? '✅ Некеде' : '❌ Некеде емес';
+    const sp = e.social_program
+        ? `<span style="background:#4a9eff;color:#fff;padding:3px 10px;border-radius:12px;font-size:12px;">${e.social_program}</span>`
+        : '—';
+    document.getElementById('egov_data').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">ТАӘ</span>
+                <strong>${e.last_name} ${e.first_name} ${e.middle_name}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Туған күні</span>
+                <strong>${e.birth_date} (${e.age} жас)</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Жынысы</span>
+                <strong>${e.gender}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Телефон</span>
+                <strong>${e.phone}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Жұмыс орны</span>
+                <strong>${e.employer}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Отбасы жағдайы</span>
+                <strong>${married}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Балалар саны</span>
+                <strong>${e.children_count}</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;">
+                <span style="color:#666;">Соц. бағдарлама</span>
+                ${sp}
+            </div>
+        </div>
+    `;
+}
+
+function renderKaspi(k) {
+    const colors = {
+        excellent: '#28a745', good: '#4a9eff',
+        average: '#ffc107', bad: '#dc3545', none: '#aaa'
+    };
+    const color = colors[k.credit_level] || '#aaa';
+    const canStr = k.can_get_mortgage
+        ? '<span style="color:#28a745;font-weight:700;">✅ Мақұлдануы мүмкін</span>'
+        : '<span style="color:#dc3545;font-weight:700;">❌ Мақұлданбауы мүмкін</span>';
+
+    let banksHtml = k.recommended_banks.map(b =>
+        `<span style="background:#f0f0f0;padding:4px 10px;border-radius:12px;font-size:12px;margin:2px;">${b.name} ${b.rate}%</span>`
+    ).join('');
+
+    document.getElementById('kaspi_data').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="text-align:center;padding:15px;background:#f8f9fa;border-radius:8px;margin-bottom:10px;">
+                <p style="color:#666;font-size:13px;margin-bottom:5px;">Кредит скоры</p>
+                <h2 style="font-size:42px;font-weight:900;color:${color};">${k.credit_score}</h2>
+                <p style="color:${color};font-weight:600;">${k.credit_label}</p>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Ай табысы</span>
+                <strong>${k.monthly_income.toLocaleString()} ₸</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Активті несиелер</span>
+                <strong>${k.active_loans} (${k.active_loans_amount.toLocaleString()} ₸)</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Макс. ай төлем</span>
+                <strong style="color:#4a9eff;">${k.max_monthly_payment.toLocaleString()} ₸</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+                <span style="color:#666;">Ипотека мүмкіндігі</span>
+                ${canStr}
+            </div>
+            <div style="padding:8px 0;">
+                <span style="color:#666;display:block;margin-bottom:8px;">Ұсынылған банктер</span>
+                <div>${banksHtml}</div>
+            </div>
+        </div>
+    `;
+
+    if (k.recommended_banks.length > 0) {
+        const select = document.getElementById('bank_select');
+        select.innerHTML = k.recommended_banks.map(b =>
+            `<option value="${b.rate}">${b.name} — ${b.rate}%</option>`
+        ).join('');
+        document.getElementById('interest_rate').value = k.recommended_banks[0].rate;
+    }
+}
+
+function renderSocialProgram(p) {
+    const block = document.getElementById('social_program_block');
+    const info = document.getElementById('social_program_info');
+    let extra = '';
+    if (p.type === 'free') {
+        extra = '<p style="color:#ffc107;font-size:18px;font-weight:700;margin-top:10px;">🎁 Мемлекет пәтерді ТЕГІН береді!</p>';
+    } else if (p.type === 'partial') {
+        extra = `<p style="color:#ffc107;font-size:18px;font-weight:700;margin-top:10px;">🎁 Мемлекет ипотеканың ${p.state_covers_percent}%-ын өтейді!</p>`;
+    } else {
+        extra = `<p style="color:#4a9eff;font-size:16px;margin-top:10px;">💰 Жеңілдікті пайыз: ${p.interest_rate}%</p>`;
+    }
+    info.innerHTML = `<p style="font-size:20px;font-weight:800;">${p.name}</p><p style="color:#ccc;margin-top:5px;">${p.description}</p>${extra}`;
+    block.style.display = 'block';
+}
+
+function updateRate() {
+    const rate = document.getElementById('bank_select').value;
+    document.getElementById('interest_rate').value = rate;
+    calculate();
+}
+
+function calculate() {
+    const price = apartmentPrice;
+    const down = parseFloat(document.getElementById('down_payment').value) || 0;
+    const term = parseInt(document.getElementById('term_years').value) || 20;
+    let rate = parseFloat(document.getElementById('interest_rate').value) || 14.0;
+
+    let effectivePrice = price;
+    if (autoProgram) {
+        if (autoProgram.type === 'free') {
+            document.getElementById('monthly_result').textContent = 'ТЕГІН';
+            document.getElementById('principal_result').textContent = '0 ₸';
+            document.getElementById('total_result').textContent = '0 ₸';
+            document.getElementById('overpay_result').textContent = '0 ₸';
+            document.getElementById('calc_result').style.display = 'block';
+            return;
+        } else if (autoProgram.type === 'partial') {
+            effectivePrice = price * (1 - autoProgram.state_covers_percent / 100);
+        } else {
+            rate = autoProgram.interest_rate;
+            document.getElementById('interest_rate').value = rate;
+        }
+    }
+
+    const principal = effectivePrice - down;
+    if (principal <= 0) return;
+
+    const monthlyRate = rate / 100 / 12;
+    const n = term * 12;
+    let monthly;
+    if (monthlyRate === 0) {
+        monthly = principal / n;
+    } else {
+        monthly = principal * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+    }
+
+    const total = monthly * n;
+    const overpay = total - principal;
+
+    document.getElementById('monthly_result').textContent = Math.round(monthly).toLocaleString() + ' ₸';
+    document.getElementById('principal_result').textContent = Math.round(principal).toLocaleString() + ' ₸';
+    document.getElementById('total_result').textContent = Math.round(total).toLocaleString() + ' ₸';
+    document.getElementById('overpay_result').textContent = Math.round(overpay).toLocaleString() + ' ₸';
+    document.getElementById('calc_result').style.display = 'block';
+
+    if (kaspiData) {
+        const warning = document.getElementById('income_warning');
+        if (monthly > kaspiData.max_monthly_payment) {
+            warning.innerHTML = `⚠️ Ай сайынғы төлем (${Math.round(monthly).toLocaleString()} ₸) максималды мүмкін төлеміңізден (${kaspiData.max_monthly_payment.toLocaleString()} ₸) асып кетеді`;
+            warning.style.display = 'block';
+        } else {
+            warning.innerHTML = `✅ Ай сайынғы төлем сіздің табысыңызға сәйкес келеді`;
+            warning.style.display = 'block';
+        }
+    }
+}
+
+function syncForm() {
+    document.getElementById('form_down_payment').value = document.getElementById('down_payment').value;
+    document.getElementById('form_term_years').value = document.getElementById('term_years').value;
+    document.getElementById('form_interest_rate').value = document.getElementById('interest_rate').value;
+}
+
+document.getElementById('bank_select').addEventListener('change', updateRate);
+document.getElementById('down_payment').addEventListener('input', calculate);
+document.getElementById('term_years').addEventListener('input', calculate);
+document.getElementById('interest_rate').addEventListener('input', calculate);
+
+}); // DOMContentLoaded
+</script>
+{% endblock %}

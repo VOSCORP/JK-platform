@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Тіркелу — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="form-container" style="max-width: 550px;">
+    <h2 class="form-title">📝 Тіркелу</h2>
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label>Рөл таңдаңыз</label>
+            <select name="role" id="id_role">
+                <option value="buyer">Сатып алушы</option>
+                <option value="developer">Застройщик компания</option>
+            </select>
+        </div>
+
+        <hr style="margin:20px 0; border-color:#eee;">
+        <p style="font-weight:700; color:#1a1a2e; margin-bottom:15px;">🔐 Аккаунт деректері</p>
+
+        <div class="form-group">
+            <label>Пайдаланушы аты</label>
+            <input type="text" name="username" placeholder="Логин" required>
+        </div>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="email@example.com">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+            <div class="form-group">
+                <label>Құпия сөз</label>
+                <input type="password" name="password1" placeholder="Құпия сөз" required>
+            </div>
+            <div class="form-group">
+                <label>Қайталаңыз</label>
+                <input type="password" name="password2" placeholder="Қайталаңыз" required>
+            </div>
+        </div>
+
+        <hr style="margin:20px 0; border-color:#eee;">
+        <p style="font-weight:700; color:#1a1a2e; margin-bottom:5px;">🪪 ИИН</p>
+        <p style="color:#888; font-size:13px; margin-bottom:15px;">
+            ИИН арқылы eGov базасынан барлық деректеріңіз автоматты алынады
+        </p>
+
+        <div class="form-group">
+            <label>ИИН (12 цифр)</label>
+            <input type="text" name="iin" id="iin_input" maxlength="12"
+                placeholder="123456789012">
+        </div>
+
+        <div id="developer-fields" style="display:none;">
+            <hr style="margin:20px 0; border-color:#eee;">
+            <p style="font-weight:700; color:#1a1a2e; margin-bottom:15px;">🏗️ Компания мәліметтері</p>
+            <div class="form-group">
+                <label>Компания атауы</label>
+                <input type="text" name="company_name" placeholder="ЖШС «Құрылыс»">
+            </div>
+            <div class="form-group">
+                <label>БИН нөмірі</label>
+                <input type="text" name="bin_number" placeholder="123456789012">
+            </div>
+        </div>
+
+        <button type="submit" class="form-submit" style="margin-top:10px;">Тіркелу</button>
+    </form>
+    <p style="text-align:center; margin-top:20px; color:#666;">
+        Аккаунт бар ма? <a href="{% url 'users:login' %}" style="color:#4a9eff;">Кіру</a>
+    </p>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('id_role');
+    const developerFields = document.getElementById('developer-fields');
+    roleSelect.addEventListener('change', function() {
+        developerFields.style.display = this.value === 'developer' ? 'block' : 'none';
+    });
+});
+</script>
+{% endblock %}

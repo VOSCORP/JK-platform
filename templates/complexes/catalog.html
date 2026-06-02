@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог — ЖК Платформасы
+<!-- ПАГИНАЦИЯ -->
+{% if page_obj.has_other_pages %}
+<div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:40px; flex-wrap:wrap;">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&city={{ city }}&status={{ status }}&price_min={{ price_min }}&price_max={{ price_max }}"
+           style="padding:8px 16px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.85rem;">← Алдыңғы</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+            <span style="padding:8px 14px; background:var(--ink); color:var(--cream); border-radius:8px; font-size:0.85rem;">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&city={{ city }}&status={{ status }}&price_min={{ price_min }}&price_max={{ price_max }}"
+               style="padding:8px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.85rem;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&city={{ city }}&status={{ status }}&price_min={{ price_min }}&price_max={{ price_max }}"
+           style="padding:8px 16px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.85rem;">Келесі →</a>
+    {% endif %}
+    <span style="font-size:0.8rem; color:var(--ink3); margin-left:8px;">
+        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} бет
+    </span>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<h2 class="section-title" style="margin-top:24px;">Тұрғын үй кешендері каталогы</h2>
+
+<div class="search-band" style="border-radius:16px; margin: 0 0 32px;">
+    <div class="search-inner">
+        <form method="GET" style="width:100%;">
+            <div class="filter-bar" style="grid-template-columns: 1fr 1fr 1fr 1fr auto;">
+                <div class="form-group">
+                    <label>Қала</label>
+                    <input type="text" name="city" value="{{ city }}" placeholder="Алматы">
+                </div>
+                <div class="form-group">
+                    <label>Мәртебе</label>
+                    <select name="status">
+                        <option value="">Барлығы</option>
+                        <option value="building" {% if status == 'building' %}selected{% endif %}>Салынуда</option>
+                        <option value="ready" {% if status == 'ready' %}selected{% endif %}>Тапсырылды</option>
+                        <option value="planned" {% if status == 'planned' %}selected{% endif %}>Жоспарда</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Баға мин (₸)</label>
+                    <input type="number" name="price_min" value="{{ price_min }}" placeholder="10000000">
+                </div>
+                <div class="form-group">
+                    <label>Баға макс (₸)</label>
+                    <input type="number" name="price_max" value="{{ price_max }}" placeholder="100000000">
+                </div>
+                <div style="display:flex; gap:10px; align-items:flex-end;">
+                    <button type="submit" class="search-btn">Іздеу</button>
+                </div>
+            </div>
+            {% if city or status or price_min or price_max %}
+            <div style="margin-top:14px;">
+                <a href="{% url 'complexes:catalog' %}" style="font-size:0.8rem; color:rgba(251,247,242,0.5); text-decoration:none;">✕ Фильтрді тазалау</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="cards-grid">
+    {% for complex in complexes %}
+    <a href="{% url 'complexes:complex_detail' complex.pk %}" class="card">
+        <div class="card-img {% if complex.status == 'building' %}status-building{% elif complex.status == 'ready' %}status-ready{% else %}status-planned{% endif %}">
+            <svg width="72" height="72" viewBox="0 0 88 88" fill="rgba(92,78,66,0.25)"><rect x="8" y="22" width="26" height="66"/><rect x="40" y="32" width="22" height="56"/><rect x="68" y="14" width="14" height="74"/></svg>
+        </div>
+        <div class="card-body">
+            <div class="card-title">{{ complex.name }}</div>
+            <div class="card-text">
+                <b>{{ complex.city }}</b>, {{ complex.district }} · <b>{{ complex.total_floors }}</b> қабат · <b>{{ complex.total_apartments }}</b> пәтер
+            </div>
+            <div class="card-text"><b>{{ complex.developer.company_name }}</b>
+                {% if complex.deadline %} · {{ complex.deadline|date:"Y" }} жыл{% endif %}
+            </div>
+            <div class="card-foot">
+                <div>
+                    {% if complex.status == 'building' %}
+                        <span class="badge badge-building">Салынуда</span>
+                    {% elif complex.status == 'ready' %}
+                        <span class="badge badge-ready">Тапсырылды</span>
+                    {% else %}
+                        <span class="badge badge-planned">Жоспарда</span>
+                    {% endif %}
+                </div>
+                <div class="card-go">→</div>
+            </div>
+        </div>
+    </a>
+    {% empty %}
+    <div class="empty-state" style="grid-column:1/-1;">
+        <p>Ештеңе табылмады</p>
+        <a href="{% url 'complexes:catalog' %}" class="btn btn-outline" style="margin-top:16px;">Фильтрді тазалау</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

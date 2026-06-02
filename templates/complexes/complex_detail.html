@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ complex.name }} — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+        <div>
+            <h1 class="detail-title">{{ complex.name }}</h1>
+            <p class="detail-meta">{{ complex.city }}, {{ complex.district }}, {{ complex.address }}</p>
+            <p class="detail-meta">Застройщик: {{ complex.developer.company_name }}</p>
+            <p class="detail-meta">{{ complex.total_floors }} қабат · {{ complex.total_apartments }} пәтер</p>
+            {% if complex.deadline %}
+                <p class="detail-meta">Тапсырылу мерзімі: {{ complex.deadline|date:"d.m.Y" }}</p>
+            {% endif %}
+            <div style="margin-top:12px;">
+                {% if complex.status == 'building' %}
+                    <span class="badge badge-building">Салынуда</span>
+                {% elif complex.status == 'ready' %}
+                    <span class="badge badge-ready">Тапсырылды</span>
+                {% else %}
+                    <span class="badge badge-planned">Жоспарда</span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            {% if user.is_authenticated %}
+                <a href="{% url 'complexes:add_favorite' complex.pk %}" class="btn {% if is_favorite %}btn-danger{% else %}btn-outline{% endif %}">
+                    {% if is_favorite %}❤️ Таңдаулыдан өшіру{% else %}🤍 Таңдаулыға қосу{% endif %}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if complex.description %}
+<div style="background:var(--cream); padding:26px; border-radius:var(--r); border:1px solid var(--border); margin-bottom:24px; box-shadow:var(--shadow);">
+    <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.15rem; font-weight:500; margin-bottom:10px; color:var(--ink);">Сипаттама</h3>
+    <p style="color:var(--ink2); line-height:1.75; font-weight:300;">{{ complex.description }}</p>
+</div>
+{% endif %}
+
+{% if avg_rating %}
+<div style="background:var(--cream); padding:20px 26px; border-radius:var(--r); border:1px solid var(--border); margin-bottom:24px; display:flex; align-items:center; gap:16px; box-shadow:var(--shadow);">
+    <div style="width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg,var(--gold2),var(--gold)); display:flex; align-items:center; justify-content:center; font-size:22px;">⭐</div>
+    <div>
+        <div style="font-family:'Cormorant Garamond',serif; font-size:2rem; font-weight:500; color:var(--ink); letter-spacing:-0.02em;">{{ avg_rating|floatformat:1 }}</div>
+        <div style="color:var(--ink3); font-size:0.8rem; font-weight:300;">{{ reviews.count }} пікір негізінде</div>
+    </div>
+</div>
+{% endif %}
+
+<h2 class="section-title">Пәтерлер</h2>
+
+{% if apartments %}
+<div class="table-container" style="margin-bottom:32px;">
+    <table>
+        <thead>
+            <tr>
+                <th>Түрі</th>
+                <th>Қабат</th>
+                <th>Ауданы</th>
+                <th>Бағасы</th>
+                <th>Мәртебе</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for apartment in apartments %}
+            <tr>
+                <td>{{ apartment.get_apartment_type_display }}</td>
+                <td>{{ apartment.floor }}</td>
+                <td>{{ apartment.area }} м²</td>
+                <td style="font-family:'Cormorant Garamond',serif; font-size:1.1rem; color:var(--ink);">{{ apartment.price|floatformat:0 }} ₸</td>
+                <td>
+                    {% if apartment.status == 'free' %}
+                        <span class="badge badge-free">Бос</span>
+                    {% elif apartment.status == 'booked' %}
+                        <span class="badge badge-booked">Брондалған</span>
+                    {% else %}
+                        <span class="badge badge-sold">Сатылған</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'complexes:apartment_detail' apartment.pk %}" class="btn btn-outline" style="padding:6px 14px; font-size:0.78rem;">Қарау →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- ПАГИНАЦИЯ (пәтерлер) -->
+{% if apt_page_obj.has_other_pages %}
+<div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:28px; flex-wrap:wrap;">
+    {% if apt_page_obj.has_previous %}
+        <a href="?page={{ apt_page_obj.previous_page_number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">← Алдыңғы</a>
+    {% endif %}
+    {% for num in apt_page_obj.paginator.page_range %}
+        {% if apt_page_obj.number == num %}
+            <span style="padding:7px 12px; background:var(--ink); color:var(--cream); border-radius:8px; font-size:0.82rem;">{{ num }}</span>
+        {% elif num > apt_page_obj.number|add:'-3' and num < apt_page_obj.number|add:'3' %}
+            <a href="?page={{ num }}" style="padding:7px 12px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if apt_page_obj.has_next %}
+        <a href="?page={{ apt_page_obj.next_page_number }}" style="padding:7px 14px; border:1px solid var(--border); border-radius:8px; color:var(--ink); text-decoration:none; font-size:0.82rem;">Келесі →</a>
+    {% endif %}
+    <span style="font-size:0.78rem; color:var(--ink3); margin-left:6px;">{{ apt_page_obj.number }} / {{ apt_page_obj.paginator.num_pages }} бет</span>
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state" style="margin-bottom:32px;"><p>Пәтер жоқ</p></div>
+{% endif %}
+
+<h2 class="section-title">Пікірлер</h2>
+
+{% if reviews %}
+<div style="display:flex; flex-direction:column; gap:14px; margin-bottom:32px;">
+    {% for review in reviews %}
+    <div style="background:var(--cream); padding:22px 26px; border-radius:var(--r); border:1px solid var(--border); box-shadow:var(--shadow);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-weight:500; color:var(--ink);">{{ review.user.username }}</span>
+            <span style="color:var(--gold); font-size:0.9rem; letter-spacing:2px;">
+                {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+            </span>
+        </div>
+        <p style="color:var(--ink2); line-height:1.7; font-weight:300;">{{ review.text }}</p>
+        <p style="color:var(--ink3); font-size:0.75rem; margin-top:10px;">{{ review.created_at|date:"d.m.Y" }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-bottom:32px;"><p>Пікір жоқ әлі</p></div>
+{% endif %}
+{% endblock %}

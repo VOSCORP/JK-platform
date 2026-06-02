@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Өтінімдер — ЖК Платформасы{% endblock %}
+
+{% block content %}
+<div class="detail-header">
+    <h1 class="detail-title">Өтінімдер басқармасы</h1>
+    <p class="detail-meta">{{ profile.company_name }}</p>
+</div>
+
+{% if total_pending_apt or total_pending_com %}
+<div style="background: rgba(184,137,42,0.08); border: 1px solid rgba(184,137,42,0.25); border-radius: var(--r); padding: 14px 20px; margin-bottom: 24px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+    <span style="color: var(--gold); font-weight: 500;">⏳ Күтілуде:</span>
+    {% if total_pending_apt %}
+        <span style="color: var(--ink2);">Пәтер өтінімдері: <strong style="color:var(--ink);">{{ total_pending_apt }}</strong></span>
+    {% endif %}
+    {% if total_pending_com %}
+        <span style="color: var(--ink2);">Коммерциялық: <strong style="color:var(--ink);">{{ total_pending_com }}</strong></span>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Фильтр -->
+<div class="filter-bar" style="margin-bottom: 28px;">
+    <form method="get" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <select name="status" class="filter-select" onchange="this.form.submit()">
+            <option value="">Барлық мәртебе</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>⏳ Күтілуде</option>
+            <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>✅ Мақұлданған</option>
+            <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>❌ Қабылданбаған</option>
+            <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>🏠 Аяқталған</option>
+        </select>
+        {% if status_filter %}
+            <a href="{% url 'users:developer_applications' %}" class="btn" style="font-size:0.8rem; padding:8px 14px;">✕ Тазалау</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- ПӘТЕР ӨТІНІМДЕРІ -->
+<h2 class="section-title">🏠 Пәтер өтінімдері</h2>
+
+{% if apt_applications %}
+<div class="table-container" style="margin-bottom: 40px;">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Сатып алушы</th>
+                <th>ЖК / Пәтер</th>
+                <th>Өтінім түрі</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in apt_applications %}
+            <tr>
+                <td style="color:var(--ink3); font-size:0.78rem;">{{ app.pk }}</td>
+                <td>
+                    <div style="font-weight:500;">{{ app.user.last_name }} {{ app.user.first_name }}</div>
+                    <div style="font-size:0.75rem; color:var(--ink3);">@{{ app.user.username }}</div>
+                    {% if app.user.iin %}
+                    <div style="font-size:0.72rem; color:var(--ink3); font-family:monospace;">ИИН: {{ app.user.iin }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="font-weight:500; font-size:0.85rem;">{{ app.apartment.complex.name }}</div>
+                    <div style="font-size:0.75rem; color:var(--ink3);">{{ app.apartment.get_apartment_type_display }}, {{ app.apartment.area }} м², {{ app.apartment.floor }}-қабат</div>
+                    <div style="font-size:0.75rem; color:var(--gold);">{{ app.apartment.price|floatformat:0 }} ₸</div>
+                </td>
+                <td style="font-size:0.82rem;">{{ app.get_application_type_display }}</td>
+                <td>
+                    {% if app.status == 'pending' %}
+                        <span class="badge badge-booked">⏳ Күтілуде</span>
+                    {% elif app.status == 'approved' %}
+                        <span class="badge badge-ready">✅ Мақұлданды</span>
+                    {% elif app.status == 'rejected' %}
+                        <span class="badge badge-sold">❌ Қабылданбады</span>
+                    {% elif app.status == 'completed' %}
+                        <span class="badge" style="background:rgba(60,100,200,0.1);color:#3c64c8;">🏠 Аяқталды</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:0.75rem; color:var(--ink3);">{{ app.created_at|date:"d.m.Y" }}</td>
+                <td>
+                    <a href="{% url 'users:developer_application_detail' app.pk 'apt' %}" class="btn btn-primary" style="font-size:0.75rem; padding:6px 14px;"><span>Көру</span></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if apt_applications.has_other_pages %}
+<div style="display:flex; gap:8px; justify-content:center; margin-bottom:32px;">
+    {% if apt_applications.has_previous %}
+        <a href="?page_apt={{ apt_applications.previous_page_number }}&status={{ status_filter }}" class="btn" style="font-size:0.8rem; padding:6px 14px;">← Алдыңғы</a>
+    {% endif %}
+    <span style="padding:6px 14px; color:var(--ink3); font-size:0.8rem;">{{ apt_applications.number }} / {{ apt_applications.paginator.num_pages }}</span>
+    {% if apt_applications.has_next %}
+        <a href="?page_apt={{ apt_applications.next_page_number }}&status={{ status_filter }}" class="btn" style="font-size:0.8rem; padding:6px 14px;">Келесі →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state" style="margin-bottom:40px;">
+    <p>Өтінімдер жоқ</p>
+</div>
+{% endif %}
+
+<!-- КОММЕРЦИЯЛЫҚ ӨТІНІМДЕР -->
+<h2 class="section-title">🏪 Коммерциялық өтінімдер</h2>
+
+{% if com_applications %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Сатып алушы</th>
+                <th>ЖК / Үй-жай</th>
+                <th>Бизнес</th>
+                <th>Мәртебе</th>
+                <th>Күні</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in com_applications %}
+            <tr>
+                <td style="color:var(--ink3); font-size:0.78rem;">{{ app.pk }}</td>
+                <td>
+                    <div style="font-weight:500;">{{ app.user.last_name }} {{ app.user.first_name }}</div>
+                    <div style="font-size:0.75rem; color:var(--ink3);">@{{ app.user.username }}</div>
+                    {% if app.user.iin %}
+                    <div style="font-size:0.72rem; color:var(--ink3); font-family:monospace;">ИИН: {{ app.user.iin }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="font-weight:500; font-size:0.85rem;">{{ app.space.complex.name }}</div>
+                    <div style="font-size:0.75rem; color:var(--ink3);">{{ app.space.area }} м² ({{ app.space.get_size_category_display }})</div>
+                    <div style="font-size:0.75rem; color:var(--gold);">{{ app.final_price|floatformat:0 }} ₸</div>
+                </td>
+                <td>
+                    <div style="font-size:0.82rem; font-weight:500;">{{ app.business_name }}</div>
+                    <div style="font-size:0.75rem; color:var(--ink3);">{{ app.get_business_type_display }}</div>
+                    <div style="font-size:0.72rem; color:var(--ink3);">{{ app.get_application_type_display }}</div>
+                </td>
+                <td>
+                    {% if app.status == 'pending' %}
+                        <span class="badge badge-booked">⏳ Күтілуде</span>
+                    {% elif app.status == 'approved' %}
+                        <span class="badge badge-ready">✅ Мақұлданды</span>
+                    {% elif app.status == 'rejected' %}
+                        <span class="badge badge-sold">❌ Қабылданбады</span>
+                    {% elif app.status == 'completed' %}
+                        <span class="badge" style="background:rgba(60,100,200,0.1);color:#3c64c8;">🏠 Аяқталды</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:0.75rem; color:var(--ink3);">{{ app.created_at|date:"d.m.Y" }}</td>
+                <td>
+                    <a href="{% url 'users:developer_application_detail' app.pk 'com' %}" class="btn btn-primary" style="font-size:0.75rem; padding:6px 14px;"><span>Көру</span></a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>Коммерциялық өтінімдер жоқ</p>
+</div>
+{% endif %}
+
+{% endblock %}
